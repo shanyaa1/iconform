@@ -83,6 +83,17 @@ export function formatDate(kind: DateKind, iso: string): string {
 
 const clean = (v: string) => v.replace(/\//g, '-').replace(/\s+/g, '_');
 
+/** The letter's own date (ISO in a raw _tgl* field) for archiving, priority order.
+ *  Returns null when no date field is filled (e.g. NODIN). */
+const ARCHIVE_DATE_KEYS = ['_tglSurat', '_tglBA', '_tglSerahTerima', '_tglPelaksanaan'];
+export function archiveDate(data: Record<string, string>): Date | null {
+  for (const k of ARCHIVE_DATE_KEYS) {
+    const v = data[k];
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T00:00:00Z');
+  }
+  return null;
+}
+
 const BAI_FIELDS: TemplateField[] = [
   { name: '_tglPelaksanaan', label: 'Tanggal Pelaksanaan', type: 'date', dateMaps: { hari: 'weekday', tanggal: 'day', bulan: 'month', tahun: 'yearWords' } },
   { name: 'namaLayanan', label: 'Nama Layanan' },

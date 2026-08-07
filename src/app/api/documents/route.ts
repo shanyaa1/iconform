@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { uploadFile, deleteFile, prepareTargetFolder } from '@/lib/gdrive';
-import { templateById } from '@/lib/templates';
+import { templateById, archiveDate } from '@/lib/templates';
 import { generateDoc } from '@/lib/docxgen';
 import { FolderType, TemplateType } from '@prisma/client';
 import { sanitizeFilename, isValidLogo, MAX_BODY_BYTES } from '@/lib/validate';
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
 
   if (searchParams.get('distinctMonths') === '1') {
     const rows = await prisma.$queryRaw<{ month: string }[]>`
-      SELECT DISTINCT to_char("createdAt", 'YYYY-MM') AS month
+      SELECT DISTINCT to_char(COALESCE("letterDate", "createdAt"), 'YYYY-MM') AS month
       FROM "Document"
       ORDER BY month DESC
     `;
@@ -26,27 +26,27 @@ export async function GET(req: Request) {
   const search = searchParams.get('search') ?? '';
   const folder = searchParams.get('folder') as FolderType | null;
   const templateParam = searchParams.get('template') as TemplateType | null;
-  const month = searchParams.get('month'); // "YYYY-MM" — filters by createdAt
+  const month = searchParams.get('month'); // "YYYY-MM" — filters by letterDate (tanggal surat)
   const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
   const pageSize = Math.min(100, Math.max(1, Number(searchParams.get('pageSize') ?? '10')));
 
-  let createdAtRange: { gte: Date; lt: Date } | undefined;
+  let letterDateRange: { gte: Date; lt: Date } | undefined;
   if (month && /^\d{4}-\d{2}$/.test(month)) {
     const [y, m] = month.split('-').map(Number);
-    createdAtRange = { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) };
+    letterDateRange = { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) };
   }
 
   const where = {
     ...(folder && Object.values(FolderType).includes(folder) ? { folder } : {}),
     ...(templateParam && Object.values(TemplateType).includes(templateParam) ? { template: templateParam } : {}),
-    ...(createdAtRange ? { createdAt: createdAtRange } : {}),
+    ...(letterDateRange ? { letterDate: letterDateRange } : {}),
     filename: { contains: search, mode: 'insensitive' as const },
   };
 
   const [items, total] = await Promise.all([
     prisma.document.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { letterDate: 'desc' },
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -102,6 +102,7 @@ export async function POST(req: Request) {
         filename,
         folder: def.folder,
         template: def.id,
+        letterDate: archiveDate(data) ?? new Date(), // tanggal surat, fallback to now
         contentHtml: JSON.stringify(data), // ponytail: reuse column for form data JSON
         logoBase64: logo ?? null,
         driveFileIdPdf: pdf.id,

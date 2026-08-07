@@ -78,9 +78,12 @@ model Document {
   webViewLinkDocx String
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
+  // date of the letter itself (tanggal surat/BA); archived/filtered by this, not createdAt
+  letterDate      DateTime?
   createdById     String
   createdBy       User         @relation(fields: [createdById], references: [id])
 
   @@index([folder, createdAt])
+  @@index([folder, letterDate])
   @@index([filename])
 }

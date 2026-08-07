@@ -126,7 +126,7 @@ export default function RiwayatBulanan({ folder }: Props) {
                     {doc.folder === 'SURAT_TUGAS' ? 'Folder Surat Tugas' : 'Folder Berita Acara'}
                   </td>
                   <td className="px-4 py-2.5 text-slate-500">
-                    {new Date(doc.createdAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
+                    {new Date(doc.letterDate ?? doc.createdAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-1">
