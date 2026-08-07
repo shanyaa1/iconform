@@ -47,7 +47,9 @@ function initialData(template: TemplateDef, existingDoc?: ExistingDoc): Record<s
   if (existingDoc) {
     try { saved = JSON.parse(existingDoc.contentHtml); } catch { saved = {}; }
   }
-  const out: Record<string, string> = {};
+  // Seed from saved so non-field keys (ttd/stempel/logoMitra + their Pos/Size)
+  // survive a re-edit — they live in data but aren't template.fields.
+  const out: Record<string, string> = { ...saved };
   for (const f of template.fields) {
     out[f.name] = saved[f.name] ?? f.default ?? '';
   }

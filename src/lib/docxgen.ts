@@ -12,6 +12,11 @@ import { PDFDocument } from 'pdf-lib';
 const exec = promisify(execFile);
 const TPL_DIR = path.join(process.cwd(), 'templates', 'docx');
 
+// Blank text fields render as a dotted fill-in line instead of empty space.
+const DOTS = '.'.repeat(20);
+// keys that are NOT rendered as plain text tags — images, drag pos/size, internals
+const NON_TEXT_KEY = /^(ttd|stempel|ttd2|stempel2|logoMitra)$|(Pos|Size)$|^_/;
+
 // 1x1 transparent PNG — rendered when a {%tag} has no uploaded image
 const BLANK_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -82,9 +87,14 @@ export async function fillDocx(templateFile: string, data: Record<string, string
     paragraphLoop: true,
     linebreaks: true,
     modules: [imageModule()],
-    nullGetter: () => '',
+    // missing scalar tag → dots; image/raw tags (part.module set) stay blank
+    nullGetter: (part: { module?: string }) => (part && part.module ? '' : DOTS),
   });
   const renderData: Record<string, unknown> = { ...data };
+  // Blank text values → dotted line (matches nullGetter for empty-string fields)
+  for (const [k, v] of Object.entries(data)) {
+    if (typeof v === 'string' && v.trim() === '' && !NON_TEXT_KEY.test(k)) renderData[k] = DOTS;
+  }
   // Decode _group_* JSON arrays → docxtemplater loop arrays
   for (const [key, val] of Object.entries(data)) {
     if (key.startsWith('_group_')) {
