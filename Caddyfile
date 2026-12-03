@@ -1,4 +1,5 @@
-# HTTP-only — akses via IP. Ganti ke domain asli + hapus http:// saat produksi.
-:80 {
+# SITE_ADDRESS (from .env) picks the address. Unset → ":80" (HTTP via IP / localhost).
+# Set to a domain, e.g. "iconform.site, www.iconform.site" → Caddy gets HTTPS certs automatically.
+{$SITE_ADDRESS::80} {
   reverse_proxy iconform-app:3000
 }
