@@ -1,26 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { archiveDate } from '../src/lib/templates';
 
 const prisma = new PrismaClient();
-
-/** Backfill letterDate for pre-existing docs: derive from stored form data,
- *  fall back to createdAt. Idempotent — only touches rows where it's null. */
-async function backfillLetterDate() {
-  const docs = await prisma.document.findMany({
-    where: { letterDate: null },
-    select: { id: true, contentHtml: true, createdAt: true },
-  });
-  for (const d of docs) {
-    let data: Record<string, string> = {};
-    try { data = JSON.parse(d.contentHtml); } catch { /* keep {} */ }
-    await prisma.document.update({
-      where: { id: d.id },
-      data: { letterDate: archiveDate(data) ?? d.createdAt },
-    });
-  }
-  if (docs.length) console.log(`Backfilled letterDate on ${docs.length} document(s)`);
-}
 
 async function main() {
   const username = process.env.ADMIN_USERNAME ?? 'admin';
@@ -48,8 +29,6 @@ async function main() {
   });
 
   console.log(`Seeded admin user: ${username}`);
-
-  await backfillLetterDate();
 }
 
 main()

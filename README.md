@@ -1,69 +1,84 @@
-# ICONFORM
+# PDL FORM
 
-Document management system for PLN Icon Plus Regional Jawa Barat. Generates and archives DOCX/PDF documents to Google Drive.
+Sistem pembuatan dan pengarsipan surat untuk **PLN Icon Plus SBU Regional Jawa Barat**.
+Petugas mengisi formulir di web, sistem mengisi master DOCX resmi, mengonversinya ke PDF,
+menempelkan tanda tangan dan stempel hasil unggahan, lalu mengarsipkan kedua berkas ke
+Google Drive sambil mencatat metadatanya di Postgres.
 
-## Prerequisites
+## Yang bisa dilakukan sistem ini
 
-- **Ubuntu / Linux server**: Docker Engine + Compose plugin (`apt install docker.io docker-compose-plugin`)
-- **Windows**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Compose)
+- Membuat surat dari tujuh master resmi dengan mengisi formulir, tanpa menyentuh Word.
+- Menghasilkan dua berkas sekaligus per surat, satu PDF siap edar dan satu DOCX yang masih
+  bisa disunting.
+- Menempatkan tanda tangan, stempel, dan logo mitra dengan menggeser dan mengubah ukurannya
+  langsung di atas pratinjau halaman.
+- Mengarsipkan berkasnya ke folder Google Drive yang berbeda sesuai jenis suratnya, otomatis.
+- Menyarankan nomor surat dari satu spreadsheet, dan menyarankan nama berkas dari isi
+  formulir.
+- Menelusuri arsip lewat pencarian nama, penyaringan jenis surat, dan riwayat per bulan yang
+  mengikuti tanggal surat, bukan tanggal pembuatannya.
+- Mengunduh ulang PDF atau DOCX kapan saja. Berkasnya dihasilkan ulang dari data formulir,
+  sehingga perbaikan pada master ikut sampai ke surat lama.
+- Mencatat siapa membuat, mengubah, dan menghapus apa di log aktivitas.
+- Mengelola akun petugas: admin membuat akun, sistem memberi password sekali pakai, pemegang
+  akun wajib menggantinya saat login pertama.
 
-## Quick Start
+## Jenis surat
 
-Works on Ubuntu and Windows identically:
+Tujuh master di `templates/docx/`.
 
-```bash
-cp .env.example .env   # optional for first look; required for production
-# edit .env — set AUTH_SECRET, POSTGRES_PASSWORD, ADMIN_PASSWORD at minimum
-
-docker compose up -d --build
-```
-
-App runs at **http://localhost:3000** — login: `admin` / `admin123` (default).
-
-`.env` is **optional** — without it the app boots with safe defaults. Edit before any real deployment.
-
-## Environment Variables
-
-Copy `.env.example` → `.env` and fill:
-
-| Variable | Required | Notes |
+| Jenis | Berkas master | Folder arsip |
 |---|---|---|
-| `AUTH_SECRET` | Prod only | `openssl rand -base64 32`. On Windows without WSL: `docker run --rm alpine sh -c "apk add -q openssl && openssl rand -base64 32"` |
-| `POSTGRES_PASSWORD` | Prod only | Default `iconform_dev` fine for dev |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Prod only | Default `admin` / `admin123` |
-| `GDRIVE_OAUTH_*` | Optional | App boots and previews work without these. Drive upload activates once filled. |
-| `GDRIVE_FOLDER_*_ID` | Optional | One folder ID per document type |
+| Surat Tugas | `SURAT_TUGAS.docx` | Surat Tugas |
+| BAI (BAI-BAA) | `BAI.docx` | Berita Acara |
+| BAI UID JABAR | `UID_JABAR.docx` | Berita Acara |
+| BAKL (Kendala Lapangan) | `BAKL.docx` | Berita Acara |
+| BAP | `BAP.docx` | Berita Acara |
+| BAST | `BAST.docx` | Berita Acara |
+| BA Pengujian | `BA_PENGUJIAN.docx` | Berita Acara |
 
-**Google Drive setup**: get refresh token via `node scripts/get-refresh-token.mjs <oauth-client.json>`, then fill `GDRIVE_OAUTH_*` and `GDRIVE_FOLDER_*_ID` in `.env`.
+Ada berkas `NODIN.docx` di folder yang sama, tapi jenis surat itu tidak aktif dan tidak
+muncul di antarmuka. Alasannya dijelaskan di [docs/architecture.md](docs/architecture.md).
 
-## Ubuntu Server / Production Notes
-
-- Set `AUTH_TRUST_HOST=true` (already default in `.env.example`) when behind reverse proxy (nginx/Caddy terminates TLS → port 3000).
-- `restart: unless-stopped` set — app and DB survive reboots.
-- Data persists in Docker volumes `pgdata` (Postgres) and `docdata` (temp files).
-
-## Windows Dev Notes
-
-Prod-only workflow — edit code locally, then rebuild to test:
+## Menjalankan
 
 ```bash
+cp .env.example .env      # lalu isi nilainya
 docker compose up -d --build
 ```
 
-No hot-reload container. CRLF line endings handled by `.gitattributes` (LF enforced).
+Buka **http://localhost**, porta 80 lewat Caddy. Login memakai `ADMIN_USERNAME` dan
+`ADMIN_PASSWORD` yang Anda isi di `.env`, lalu sistem meminta Anda menggantinya.
 
-## Useful Commands
+Perintah di atas hanya berjalan penuh kalau `.env` sudah terisi, terutama bagian Google
+Drive. Tanpa itu aplikasi tetap menyala dan pratinjau tetap bekerja, tapi penyimpanan surat
+gagal karena tidak ada folder tujuan. Langkah lengkapnya, mulai dari membuat project Google
+Cloud sampai mendapatkan setiap nilai `.env`, ada di **[docs/setup.md](docs/setup.md)**.
+
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| **[docs/setup.md](docs/setup.md)** | pemasangan dari nol: Google Cloud, OAuth, folder Drive, tiap baris `.env`, sampai surat pertama tersimpan |
+| **[docs/architecture.md](docs/architecture.md)** | susunan sistem, aturan lapisan, model data, dan pipeline DOCX ke PDF |
+| **[docs/api.md](docs/api.md)** | sepuluh endpoint HTTP beserta auth, body, response, dan semua kode galatnya |
+| **[docs/operations.md](docs/operations.md)** | deploy, backup, mengubah master DOCX, dan kegagalan yang perlu dikenali |
+| **[docs/security-plan.md](docs/security-plan.md)** | model ancaman dan daftar pengerasan |
+
+Peta lengkapnya di [docs/README.md](docs/README.md).
+
+## Tumpukan teknologi
+
+Next.js 15 App Router, React 19, TypeScript, Prisma dan PostgreSQL, NextAuth v5, Tailwind
+CSS. Pembuatan dokumen memakai docxtemplater untuk mengisi master DOCX, LibreOffice headless
+untuk mengonversinya ke PDF, pdf-lib untuk menempelkan tanda tangan, dan poppler-utils untuk
+membuat pratinjau. Semuanya berjalan di satu image Docker bersama Postgres dan Caddy.
+
+## Test
 
 ```bash
-# View logs
-docker compose logs -f iconform-app
-
-# Restart app only (after config change)
-docker compose restart iconform-app
-
-# Stop everything (keeps data)
-docker compose down
-
-# Full reset — DESTROYS all data and DB
-docker compose down -v
+npm test
 ```
+
+Menguji logika murni di `src/domain/templates.ts`: penamaan berkas otomatis dan penerjemahan
+tanggal ke bentuk kata.
