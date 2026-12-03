@@ -11,6 +11,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
+# small VPS (1 GB RAM + swap): Node's auto heap limit is too low for next build
+ENV NODE_OPTIONS=--max-old-space-size=2048
 RUN npm run build
 RUN npx esbuild prisma/seed.ts --bundle --platform=node --format=cjs --outfile=prisma/seed.cjs --external:@prisma/client --external:.prisma/client
 
