@@ -31,5 +31,5 @@ export const { auth: middleware } = NextAuth({
 });
 
 export const config = {
-  matcher: ['/((?!login|api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|gif)).*)'],
+  matcher: ['/((?!login|privacy|api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|gif)).*)'],
 };
