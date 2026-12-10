@@ -37,7 +37,8 @@ ENV CHECKPOINT_DISABLE=1
 # poppler-utils: pdftoppm renders preview pages for drag-to-position signatures
 RUN apk add --no-cache openssl libreoffice-writer ttf-liberation fontconfig poppler-utils \
     && addgroup -S nodejs && adduser -S nextjs -G nodejs
-COPY --from=builder /app/.next/standalone ./
+# nextjs must own .next: ISR routes (revalidate, e.g. /api/nomor) write prerender cache at runtime
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/templates ./templates
